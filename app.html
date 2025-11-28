@@ -1,0 +1,1291 @@
+// Toggle escucha de voz (durante el juego)<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guerreros de Voz</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            background: #000;
+        }
+
+        /* Pantalla de Inicio */
+        #startScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .title {
+            font-size: 4rem;
+            font-weight: bold;
+            color: #FFD700;
+            text-shadow: 0 5px 15px rgba(0,0,0,0.5), 0 0 30px rgba(255,215,0,0.5);
+            margin-bottom: 1rem;
+            animation: glow 2s ease-in-out infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { text-shadow: 0 5px 15px rgba(0,0,0,0.5), 0 0 30px rgba(255,215,0,0.5); }
+            50% { text-shadow: 0 5px 15px rgba(0,0,0,0.5), 0 0 50px rgba(255,215,0,0.8); }
+        }
+
+        .subtitle {
+            font-size: 1.5rem;
+            color: #87CEEB;
+            margin-bottom: 2rem;
+        }
+
+        .story-container {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(15px);
+            padding: 2rem 3rem;
+            border-radius: 20px;
+            margin-bottom: 2rem;
+            border: 2px solid rgba(135,206,235,0.3);
+            max-width: 700px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+
+        .story-title {
+            font-size: 1.6rem;
+            color: #FFD700;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        .story-text {
+            font-size: 1.1rem;
+            color: rgba(255,255,255,0.95);
+            line-height: 1.6;
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        .team-container {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(15px);
+            padding: 1.5rem 2.5rem;
+            border-radius: 20px;
+            margin-bottom: 2rem;
+            border: 2px solid rgba(135,206,235,0.3);
+        }
+
+        .team-title {
+            font-size: 1.4rem;
+            color: #FFD700;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        .team-member {
+            font-size: 1rem;
+            color: rgba(255,255,255,0.95);
+            margin: 0.3rem 0;
+            text-align: center;
+        }
+
+        .gender-selection {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(15px);
+            padding: 2rem 3rem;
+            border-radius: 20px;
+            margin-bottom: 2rem;
+            border: 2px solid rgba(135,206,235,0.3);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+
+        .gender-title {
+            font-size: 1.6rem;
+            color: #FFD700;
+            margin-bottom: 1.5rem;
+            text-align: center;
+        }
+
+        .gender-options {
+            display: flex;
+            gap: 2rem;
+            justify-content: center;
+            margin-bottom: 2rem;
+        }
+
+        .gender-card {
+            background: rgba(255,255,255,0.05);
+            border: 3px solid rgba(255,255,255,0.2);
+            border-radius: 20px;
+            padding: 2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            min-width: 150px;
+        }
+
+        .gender-card:hover {
+            transform: translateY(-5px);
+            border-color: #FFD700;
+            background: rgba(255,255,255,0.1);
+        }
+
+        .gender-card.selected {
+            border-color: #FFD700;
+            background: rgba(255,215,0,0.2);
+            box-shadow: 0 0 30px rgba(255,215,0,0.5);
+        }
+
+        .gender-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+
+        .gender-label {
+            font-size: 1.3rem;
+            color: white;
+            font-weight: bold;
+        }
+
+        .voice-selection-btn {
+            padding: 1rem 3rem;
+            font-size: 1.2rem;
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+            margin-bottom: 1rem;
+        }
+
+        .voice-selection-btn:hover {
+            background: #ff5252;
+            transform: scale(1.05);
+        }
+
+        .voice-selection-btn.listening {
+            background: #4CAF50;
+            animation: pulse 1s ease infinite;
+        }
+
+        .voice-selection-status {
+            color: #87CEEB;
+            font-size: 1.1rem;
+            margin-bottom: 1.5rem;
+            min-height: 30px;
+        }
+
+        .countdown-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            flex-direction: column;
+        }
+
+        .countdown-overlay.active {
+            display: flex;
+        }
+
+        .countdown-number {
+            font-size: 10rem;
+            font-weight: bold;
+            color: #FFD700;
+            text-shadow: 0 0 50px rgba(255,215,0,0.8);
+            animation: countdownPulse 1s ease;
+        }
+
+        @keyframes countdownPulse {
+            0% { 
+                transform: scale(0);
+                opacity: 0;
+            }
+            50% {
+                transform: scale(1.2);
+            }
+            100% { 
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .countdown-text {
+            font-size: 2rem;
+            color: white;
+            margin-top: 2rem;
+            text-align: center;
+        }
+
+        .warrior-preview {
+            margin-top: 2rem;
+            animation: float 2s ease-in-out infinite;
+        }
+
+        .warrior-preview-icon {
+            font-size: 5rem;
+        }
+
+        /* Pantalla de Juego */
+        #gameScreen {
+            display: none;
+            width: 100%;
+            height: 100vh;
+            position: relative;
+        }
+
+        #gameCanvas {
+            display: block;
+            background: linear-gradient(to bottom, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+        }
+
+        /* HUD */
+        .hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            font-size: 1.2rem;
+            z-index: 10;
+            background: rgba(0,0,0,0.7);
+            padding: 1rem;
+            border-radius: 10px;
+        }
+
+        .health-bar {
+            width: 200px;
+            height: 20px;
+            background: #333;
+            border: 2px solid #FFD700;
+            border-radius: 10px;
+            margin-top: 0.5rem;
+            overflow: hidden;
+        }
+
+        .health-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff00, #ffff00);
+            transition: width 0.3s ease;
+        }
+
+        .score {
+            margin-top: 0.5rem;
+        }
+
+        /* Control de Voz */
+        .voice-control {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+        }
+
+        .voice-btn {
+            padding: 1rem 2rem;
+            font-size: 1.2rem;
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+        }
+
+        .voice-btn:hover {
+            background: #ff5252;
+            transform: scale(1.05);
+        }
+
+        .voice-btn.listening {
+            background: #4CAF50;
+            animation: pulse 1s ease infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .voice-status {
+            text-align: center;
+            margin-top: 0.5rem;
+            color: white;
+            font-size: 1rem;
+            background: rgba(0,0,0,0.7);
+            padding: 0.5rem 1rem;
+            border-radius: 10px;
+        }
+
+        /* Controles */
+        .controls-info {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            color: white;
+            background: rgba(0,0,0,0.7);
+            padding: 1rem;
+            border-radius: 10px;
+            font-size: 0.9rem;
+        }
+
+        .control-item {
+            margin: 0.3rem 0;
+        }
+
+        /* Game Over */
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            padding: 3rem;
+            border-radius: 20px;
+            text-align: center;
+            display: none;
+            z-index: 100;
+            border: 3px solid #FFD700;
+        }
+
+        .game-over.active {
+            display: block;
+        }
+
+        .game-over h2 {
+            color: #FFD700;
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .game-over p {
+            color: white;
+            font-size: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .restart-btn {
+            padding: 1rem 3rem;
+            font-size: 1.3rem;
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            color: #0f2027;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <!-- Pantalla de Inicio -->
+    <div id="startScreen">
+        <h1 class="title">⚔️ GUERREROS DE VOZ ⚔️</h1>
+        <p class="subtitle">Batalla Épica con Control por Voz</p>
+        
+        <div class="story-container">
+            <h2 class="story-title">📖 La Misión</h2>
+            <p class="story-text">
+                El reino está bajo ataque de criaturas oscuras. Dos guerreros legendarios 
+                han sido convocados para defender la tierra.
+            </p>
+            <p class="story-text">
+                🎤 <strong>Usa tu voz</strong> para elegir tu guerrero. Habla para que el sistema 
+                detecte tu género y active tu nave de combate.
+            </p>
+            <p class="story-text">
+                ⚔️ Muévete con las flechas, esquiva obstáculos y usa tu voz para atacar enemigos.
+                <br>¡Di "ATACA" o "DISPARA" para lanzar tu poder!
+            </p>
+        </div>
+
+        <div class="gender-selection">
+            <h2 class="gender-title">🎤 Selecciona tu Guerrero con tu Voz</h2>
+            
+            <div class="gender-options">
+                <div class="gender-card" id="maleCard">
+                    <div class="gender-icon">👨‍🚀</div>
+                    <div class="gender-label">HOMBRE</div>
+                </div>
+                <div class="gender-card" id="femaleCard">
+                    <div class="gender-icon">👩‍🚀</div>
+                    <div class="gender-label">MUJER</div>
+                </div>
+            </div>
+
+            <div style="text-align: center;">
+                <button class="voice-selection-btn" id="voiceSelectionBtn" onclick="startVoiceSelection()">
+                    🎤 PRESIONA Y HABLA
+                </button>
+                <div class="voice-selection-status" id="voiceSelectionStatus">
+                    Presiona el botón y di algo para detectar tu género
+                </div>
+            </div>
+        </div>
+        
+        <div class="team-container">
+            <h2 class="team-title">👥 Equipo de Desarrollo</h2>
+            <p class="team-member">📌 [Tu Nombre Aquí]</p>
+            <p class="team-member">📌 [Integrante 2]</p>
+            <p class="team-member">📌 [Integrante 3]</p>
+        </div>
+        
+        <button class="start-button" id="startGameBtn" onclick="startGame()">🚀 INICIAR BATALLA</button>
+    </div>
+
+    <!-- Cuenta Regresiva -->
+    <div class="countdown-overlay" id="countdownOverlay">
+        <div class="warrior-preview" id="warriorPreview">
+            <div class="warrior-preview-icon" id="warriorIcon">👨‍🚀</div>
+        </div>
+        <div class="countdown-number" id="countdownNumber">3</div>
+        <div class="countdown-text" id="countdownText">Preparando tu guerrero...</div>
+    </div>
+
+    <!-- Pantalla de Juego -->
+    <div id="gameScreen">
+        <canvas id="gameCanvas"></canvas>
+        
+        <!-- HUD -->
+        <div class="hud">
+            <div>🏆 Puntuación: <span id="score">0</span></div>
+            <div>❤️ Vida:</div>
+            <div class="health-bar">
+                <div class="health-fill" id="healthFill" style="width: 100%"></div>
+            </div>
+            <div class="score">👹 Enemigos: <span id="enemiesDefeated">0</span></div>
+        </div>
+
+        <!-- Controles -->
+        <div class="controls-info">
+            <div class="control-item">⬅️➡️ Flechas: Mover</div>
+            <div class="control-item">🎤 Di "ATACA": Disparar</div>
+            <div class="control-item">🎤 Di "ESCUDO": Protegerse</div>
+        </div>
+
+        <!-- Control de Voz -->
+        <div class="voice-control">
+            <button class="voice-btn" id="voiceBtn" onclick="toggleVoiceListening()">
+                🎤 MANTÉN PARA HABLAR
+            </button>
+            <div class="voice-status" id="voiceStatus">Listo para escuchar</div>
+        </div>
+
+        <!-- Game Over -->
+        <div class="game-over" id="gameOver">
+            <h2>💀 GAME OVER</h2>
+            <p>Puntuación Final: <span id="finalScore">0</span></p>
+            <p>Enemigos Derrotados: <span id="finalEnemies">0</span></p>
+            <button class="restart-btn" onclick="restartGame()">🔄 JUGAR DE NUEVO</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        // Variables del juego
+        let gameActive = false;
+        let score = 0;
+        let enemiesDefeated = 0;
+        let isListening = false;
+        let recognition;
+        let audioContext;
+        let analyser;
+        let microphone;
+        let detectedGender = null;
+        let isSelectingGender = false;
+
+        // Jugador
+        const player = {
+            x: canvas.width / 2,
+            y: canvas.height - 150,
+            width: 50,
+            height: 70,
+            speed: 5,
+            health: 100,
+            maxHealth: 100,
+            gender: null,
+            color: '#4169E1',
+            shieldActive: false,
+            shieldTimer: 0
+        };
+
+        // Controles
+        const keys = {};
+        
+        window.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+
+        // Arrays de entidades
+        let projectiles = [];
+        let enemies = [];
+        let obstacles = [];
+        let particles = [];
+
+        // Inicializar reconocimiento de voz
+        function initSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            
+            if (!SpeechRecognition) {
+                document.getElementById('voiceStatus').textContent = 'Reconocimiento de voz no disponible';
+                return;
+            }
+
+            recognition = new SpeechRecognition();
+            recognition.lang = 'es-ES';
+            recognition.continuous = true;
+            recognition.interimResults = false;
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[event.results.length - 1][0].transcript.toLowerCase();
+                document.getElementById('voiceStatus').textContent = `Escuchado: "${transcript}"`;
+                
+                if (transcript.includes('ataca') || transcript.includes('dispara') || transcript.includes('fuego')) {
+                    shootProjectile();
+                } else if (transcript.includes('escudo') || transcript.includes('protege')) {
+                    activateShield();
+                }
+            };
+
+            recognition.onerror = (event) => {
+                console.error('Error en reconocimiento:', event.error);
+            };
+        }
+
+        // Iniciar selección de género por voz
+        async function startVoiceSelection() {
+            if (isSelectingGender) {
+                stopVoiceSelection();
+                return;
+            }
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioContext.createAnalyser();
+                microphone = audioContext.createMediaStreamSource(stream);
+                
+                analyser.fftSize = 2048;
+                microphone.connect(analyser);
+
+                isSelectingGender = true;
+                document.getElementById('voiceSelectionBtn').classList.add('listening');
+                document.getElementById('voiceSelectionBtn').textContent = '🎤 ESCUCHANDO...';
+                document.getElementById('voiceSelectionStatus').textContent = 'Analizando tu voz...';
+                
+                analyzeVoiceForSelection();
+
+            } catch (error) {
+                alert('Error al acceder al micrófono: ' + error.message);
+            }
+        }
+
+        // Detener selección de voz
+        function stopVoiceSelection() {
+            isSelectingGender = false;
+            document.getElementById('voiceSelectionBtn').classList.remove('listening');
+            document.getElementById('voiceSelectionBtn').textContent = '🎤 PRESIONA Y HABLA';
+
+            if (microphone) {
+                microphone.disconnect();
+                microphone.mediaStream.getTracks().forEach(track => track.stop());
+            }
+
+            if (audioContext) {
+                audioContext.close();
+            }
+        }
+
+        // Analizar voz para selección inicial
+        function analyzeVoiceForSelection() {
+            const bufferLength = analyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+            let sampleCount = 0;
+            let totalAverage = 0;
+
+            const detectGender = () => {
+                if (!isSelectingGender) return;
+
+                analyser.getByteFrequencyData(dataArray);
+
+                let sum = 0;
+                let count = 0;
+                
+                for (let i = 0; i < bufferLength; i++) {
+                    if (dataArray[i] > 0) {
+                        sum += dataArray[i];
+                        count++;
+                    }
+                }
+
+                const average = sum / count;
+
+                if (average > 30) { // Solo contar cuando hay sonido
+                    totalAverage += average;
+                    sampleCount++;
+                }
+
+                // Después de 60 frames (aproximadamente 1 segundo)
+                if (sampleCount >= 60) {
+                    const finalAverage = totalAverage / sampleCount;
+                    
+                    if (finalAverage > 75) {
+                        selectGender('female');
+                    } else {
+                        selectGender('male');
+                    }
+                    
+                    stopVoiceSelection();
+                    return;
+                }
+
+                requestAnimationFrame(detectGender);
+            };
+
+            detectGender();
+        }
+
+        // Seleccionar género
+        function selectGender(gender) {
+            detectedGender = gender;
+            player.gender = gender;
+            
+            // Actualizar UI
+            document.getElementById('maleCard').classList.remove('selected');
+            document.getElementById('femaleCard').classList.remove('selected');
+            
+            if (gender === 'male') {
+                document.getElementById('maleCard').classList.add('selected');
+                document.getElementById('voiceSelectionStatus').textContent = '✅ Guerrero Masculino seleccionado - Nave Azul';
+                document.getElementById('voiceSelectionStatus').style.color = '#4169E1';
+                player.color = '#4169E1';
+            } else {
+                document.getElementById('femaleCard').classList.add('selected');
+                document.getElementById('voiceSelectionStatus').textContent = '✅ Guerrera Femenina seleccionada - Nave Rosa';
+                document.getElementById('voiceSelectionStatus').style.color = '#ff69b4';
+                player.color = '#ff69b4';
+            }
+            
+            // Iniciar cuenta regresiva automáticamente después de 1 segundo
+            setTimeout(() => {
+                startCountdown();
+            }, 1000);
+        }
+
+        // Iniciar cuenta regresiva
+        function startCountdown() {
+            const overlay = document.getElementById('countdownOverlay');
+            const number = document.getElementById('countdownNumber');
+            const text = document.getElementById('countdownText');
+            const icon = document.getElementById('warriorIcon');
+            
+            // Mostrar overlay
+            overlay.classList.add('active');
+            
+            // Configurar icono y texto según género
+            if (player.gender === 'male') {
+                icon.textContent = '👨‍🚀';
+                icon.style.color = '#4169E1';
+                text.textContent = 'Guerrero Azul preparado para la batalla';
+            } else {
+                icon.textContent = '👩‍🚀';
+                icon.style.color = '#ff69b4';
+                text.textContent = 'Guerrera Rosa preparada para la batalla';
+            }
+            
+            let count = 3;
+            number.textContent = count;
+            
+            const countdownInterval = setInterval(() => {
+                count--;
+                
+                if (count > 0) {
+                    number.textContent = count;
+                    // Reiniciar animación
+                    number.style.animation = 'none';
+                    setTimeout(() => {
+                        number.style.animation = 'countdownPulse 1s ease';
+                    }, 10);
+                } else {
+                    number.textContent = '¡GO!';
+                    number.style.color = '#00ff00';
+                    text.textContent = '¡A LA BATALLA!';
+                    
+                    setTimeout(() => {
+                        overlay.classList.remove('active');
+                        actuallyStartGame();
+                    }, 1000);
+                    
+                    clearInterval(countdownInterval);
+                }
+            }, 1000);
+        }
+
+        // Iniciar juego realmente
+        function actuallyStartGame() {
+            document.getElementById('startScreen').style.display = 'none';
+            document.getElementById('gameScreen').style.display = 'block';
+            gameActive = true;
+            initSpeechRecognition();
+            gameLoop();
+            spawnEnemies();
+            spawnObstacles();
+        }
+        async function toggleVoiceListening() {
+            if (!isListening) {
+                await startVoiceDetection();
+            } else {
+                stopVoiceDetection();
+            }
+        }
+
+        // Iniciar detección de voz
+        async function startVoiceDetection() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioContext.createAnalyser();
+                microphone = audioContext.createMediaStreamSource(stream);
+                
+                analyser.fftSize = 2048;
+                microphone.connect(analyser);
+
+                isListening = true;
+                document.getElementById('voiceBtn').classList.add('listening');
+                document.getElementById('voiceBtn').textContent = '🎤 ESCUCHANDO...';
+                
+                analyzeVoiceGender();
+                
+                if (recognition) {
+                    recognition.start();
+                }
+
+            } catch (error) {
+                alert('Error al acceder al micrófono: ' + error.message);
+            }
+        }
+
+        // Detener detección de voz
+        function stopVoiceDetection() {
+            isListening = false;
+            document.getElementById('voiceBtn').classList.remove('listening');
+            document.getElementById('voiceBtn').textContent = '🎤 MANTÉN PARA HABLAR';
+
+            if (microphone) {
+                microphone.disconnect();
+                microphone.mediaStream.getTracks().forEach(track => track.stop());
+            }
+
+            if (audioContext) {
+                audioContext.close();
+            }
+
+            if (recognition) {
+                recognition.stop();
+            }
+        }
+
+        // Analizar género de voz
+        function analyzeVoiceGender() {
+            const bufferLength = analyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+
+            const detectGender = () => {
+                if (!isListening) return;
+
+                analyser.getByteFrequencyData(dataArray);
+
+                let sum = 0;
+                let count = 0;
+                
+                for (let i = 0; i < bufferLength; i++) {
+                    if (dataArray[i] > 0) {
+                        sum += dataArray[i];
+                        count++;
+                    }
+                }
+
+                const average = sum / count;
+
+                if (average > 80) {
+                    detectedGender = 'female';
+                } else {
+                    detectedGender = 'male';
+                }
+
+                // No cambiamos el color del jugador durante el juego
+                // El color ya fue establecido en la selección inicial
+
+                requestAnimationFrame(detectGender);
+            };
+
+            detectGender();
+        }
+
+        // Iniciar juego (ya no se usa directamente)
+        function startGame() {
+            if (!detectedGender) {
+                alert('Por favor, selecciona tu guerrero usando tu voz primero');
+                return;
+            }
+            
+            startCountdown();
+        }
+
+        // Disparar proyectil
+        function shootProjectile() {
+            if (!gameActive) return;
+            
+            projectiles.push({
+                x: player.x + player.width / 2 - 5,
+                y: player.y,
+                width: 10,
+                height: 20,
+                speed: 8,
+                color: player.color
+            });
+
+            score += 10;
+            updateHUD();
+            createParticles(player.x + player.width / 2, player.y, player.color);
+        }
+
+        // Activar escudo
+        function activateShield() {
+            if (!gameActive) return;
+            
+            player.shieldActive = true;
+            player.shieldTimer = 60; // 1 segundo a 60 FPS
+            document.getElementById('voiceStatus').textContent = '🛡️ ¡ESCUDO ACTIVADO!';
+        }
+
+        // Crear partículas
+        function createParticles(x, y, color) {
+            for (let i = 0; i < 10; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 4,
+                    vy: (Math.random() - 0.5) * 4,
+                    size: Math.random() * 4 + 2,
+                    color: color,
+                    life: 30
+                });
+            }
+        }
+
+        // Generar enemigos
+        function spawnEnemies() {
+            if (!gameActive) return;
+            
+            setInterval(() => {
+                if (!gameActive) return;
+                
+                enemies.push({
+                    x: Math.random() * (canvas.width - 50),
+                    y: -50,
+                    width: 50,
+                    height: 50,
+                    speed: 2 + Math.random() * 2,
+                    health: 2
+                });
+            }, 1500);
+        }
+
+        // Generar obstáculos
+        function spawnObstacles() {
+            if (!gameActive) return;
+            
+            setInterval(() => {
+                if (!gameActive) return;
+                
+                obstacles.push({
+                    x: Math.random() * (canvas.width - 60),
+                    y: -60,
+                    width: 60,
+                    height: 40,
+                    speed: 3
+                });
+            }, 2000);
+        }
+
+        // Actualizar juego
+        function update() {
+            if (!gameActive) return;
+
+            // Mover jugador
+            if (keys['ArrowLeft'] && player.x > 0) {
+                player.x -= player.speed;
+            }
+            if (keys['ArrowRight'] && player.x < canvas.width - player.width) {
+                player.x += player.speed;
+            }
+            if (keys['ArrowUp'] && player.y > canvas.height / 2) {
+                player.y -= player.speed;
+            }
+            if (keys['ArrowDown'] && player.y < canvas.height - player.height - 20) {
+                player.y += player.speed;
+            }
+
+            // Actualizar escudo
+            if (player.shieldActive) {
+                player.shieldTimer--;
+                if (player.shieldTimer <= 0) {
+                    player.shieldActive = false;
+                }
+            }
+
+            // Actualizar proyectiles
+            projectiles = projectiles.filter(proj => {
+                proj.y -= proj.speed;
+                return proj.y > -proj.height;
+            });
+
+            // Actualizar enemigos
+            enemies = enemies.filter(enemy => {
+                enemy.y += enemy.speed;
+                
+                // Colisión con proyectiles
+                for (let i = projectiles.length - 1; i >= 0; i--) {
+                    const proj = projectiles[i];
+                    if (checkCollision(proj, enemy)) {
+                        enemy.health--;
+                        projectiles.splice(i, 1);
+                        createParticles(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, '#ff6b6b');
+                        
+                        if (enemy.health <= 0) {
+                            enemiesDefeated++;
+                            score += 100;
+                            updateHUD();
+                            createParticles(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, '#FFD700');
+                            return false;
+                        }
+                    }
+                }
+
+                // Colisión con jugador
+                if (checkCollision(player, enemy)) {
+                    if (!player.shieldActive) {
+                        player.health -= 20;
+                        updateHUD();
+                        createParticles(player.x + player.width / 2, player.y + player.height / 2, '#ff0000');
+                        
+                        if (player.health <= 0) {
+                            gameOver();
+                        }
+                    }
+                    return false;
+                }
+
+                return enemy.y < canvas.height;
+            });
+
+            // Actualizar obstáculos
+            obstacles = obstacles.filter(obstacle => {
+                obstacle.y += obstacle.speed;
+                
+                // Colisión con jugador
+                if (checkCollision(player, obstacle)) {
+                    if (!player.shieldActive) {
+                        player.health -= 10;
+                        updateHUD();
+                        createParticles(player.x + player.width / 2, player.y + player.height / 2, '#ffaa00');
+                        
+                        if (player.health <= 0) {
+                            gameOver();
+                        }
+                    }
+                    return false;
+                }
+
+                return obstacle.y < canvas.height;
+            });
+
+            // Actualizar partículas
+            particles = particles.filter(particle => {
+                particle.x += particle.vx;
+                particle.y += particle.vy;
+                particle.life--;
+                return particle.life > 0;
+            });
+        }
+
+        // Detectar colisión
+        function checkCollision(rect1, rect2) {
+            return rect1.x < rect2.x + rect2.width &&
+                   rect1.x + rect1.width > rect2.x &&
+                   rect1.y < rect2.y + rect2.height &&
+                   rect1.y + rect1.height > rect2.y;
+        }
+
+        // Dibujar juego
+        function draw() {
+            // Limpiar canvas
+            ctx.fillStyle = 'rgba(26, 26, 46, 0.2)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Dibujar estrellas de fondo
+            for (let i = 0; i < 100; i++) {
+                const x = (i * 123) % canvas.width;
+                const y = (i * 456 + Date.now() * 0.05) % canvas.height;
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                ctx.fillRect(x, y, 2, 2);
+            }
+
+            // Dibujar partículas
+            particles.forEach(particle => {
+                ctx.globalAlpha = particle.life / 30;
+                ctx.fillStyle = particle.color;
+                ctx.beginPath();
+                ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            });
+
+            // Dibujar jugador
+            drawPlayer();
+
+            // Dibujar proyectiles
+            projectiles.forEach(proj => {
+                ctx.fillStyle = proj.color;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = proj.color;
+                ctx.fillRect(proj.x, proj.y, proj.width, proj.height);
+                ctx.shadowBlur = 0;
+            });
+
+            // Dibujar enemigos
+            enemies.forEach(enemy => {
+                // Cuerpo del enemigo
+                ctx.fillStyle = '#8b0000';
+                ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
+                
+                // Ojos
+                ctx.fillStyle = '#ff0000';
+                ctx.fillRect(enemy.x + 10, enemy.y + 15, 10, 10);
+                ctx.fillRect(enemy.x + 30, enemy.y + 15, 10, 10);
+                
+                // Boca
+                ctx.fillStyle = '#000';
+                ctx.fillRect(enemy.x + 15, enemy.y + 35, 20, 5);
+            });
+
+            // Dibujar obstáculos
+            obstacles.forEach(obstacle => {
+                ctx.fillStyle = '#555';
+                ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+                ctx.strokeStyle = '#333';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+            });
+        }
+
+        // Dibujar jugador (nave espacial)
+        function drawPlayer() {
+            ctx.save();
+            
+            // Escudo
+            if (player.shieldActive) {
+                ctx.strokeStyle = 'rgba(135, 206, 235, 0.7)';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(player.x + player.width / 2, player.y + player.height / 2, 45, 0, Math.PI * 2);
+                ctx.stroke();
+                
+                // Efecto de pulso
+                ctx.strokeStyle = 'rgba(135, 206, 235, 0.3)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(player.x + player.width / 2, player.y + player.height / 2, 50, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // Cuerpo principal de la nave (triángulo)
+            ctx.fillStyle = player.color;
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = player.color;
+            
+            ctx.beginPath();
+            ctx.moveTo(player.x + player.width / 2, player.y); // Punta superior
+            ctx.lineTo(player.x, player.y + player.height); // Esquina inferior izquierda
+            ctx.lineTo(player.x + player.width, player.y + player.height); // Esquina inferior derecha
+            ctx.closePath();
+            ctx.fill();
+
+            // Cabina (ventana)
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = 'rgba(135, 206, 235, 0.7)';
+            ctx.beginPath();
+            ctx.arc(player.x + player.width / 2, player.y + player.height / 2, 8, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Alas laterales
+            const wingColor = player.gender === 'female' ? '#ff1493' : '#1e3c72';
+            ctx.fillStyle = wingColor;
+            
+            // Ala izquierda
+            ctx.beginPath();
+            ctx.moveTo(player.x, player.y + player.height - 20);
+            ctx.lineTo(player.x - 15, player.y + player.height - 10);
+            ctx.lineTo(player.x, player.y + player.height);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Ala derecha
+            ctx.beginPath();
+            ctx.moveTo(player.x + player.width, player.y + player.height - 20);
+            ctx.lineTo(player.x + player.width + 15, player.y + player.height - 10);
+            ctx.lineTo(player.x + player.width, player.y + player.height);
+            ctx.closePath();
+            ctx.fill();
+
+            // Motor/propulsores (parte trasera)
+            ctx.fillStyle = '#ff6b6b';
+            ctx.beginPath();
+            ctx.arc(player.x + 10, player.y + player.height - 5, 5, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.arc(player.x + player.width - 10, player.y + player.height - 5, 5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Llamas del propulsor (animadas)
+            const flameHeight = 10 + Math.random() * 5;
+            ctx.fillStyle = 'rgba(255, 165, 0, 0.8)';
+            ctx.beginPath();
+            ctx.moveTo(player.x + 10, player.y + player.height);
+            ctx.lineTo(player.x + 7, player.y + player.height + flameHeight);
+            ctx.lineTo(player.x + 13, player.y + player.height + flameHeight);
+            ctx.closePath();
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.moveTo(player.x + player.width - 10, player.y + player.height);
+            ctx.lineTo(player.x + player.width - 13, player.y + player.height + flameHeight);
+            ctx.lineTo(player.x + player.width - 7, player.y + player.height + flameHeight);
+            ctx.closePath();
+            ctx.fill();
+
+            // Detalles según género
+            if (player.gender === 'female') {
+                // Estrella decorativa
+                ctx.fillStyle = '#FFD700';
+                ctx.beginPath();
+                for (let i = 0; i < 5; i++) {
+                    const angle = (i * 4 * Math.PI) / 5 - Math.PI / 2;
+                    const x = player.x + player.width / 2 + Math.cos(angle) * 6;
+                    const y = player.y + 15 + Math.sin(angle) * 6;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.closePath();
+                ctx.fill();
+            } else {
+                // Líneas decorativas
+                ctx.strokeStyle = '#FFD700';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(player.x + player.width / 2 - 5, player.y + 15);
+                ctx.lineTo(player.x + player.width / 2 + 5, player.y + 15);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        // Actualizar HUD
+        function updateHUD() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('enemiesDefeated').textContent = enemiesDefeated;
+            
+            const healthPercent = (player.health / player.maxHealth) * 100;
+            document.getElementById('healthFill').style.width = healthPercent + '%';
+            
+            if (healthPercent < 30) {
+                document.getElementById('healthFill').style.background = '#ff0000';
+            } else if (healthPercent < 60) {
+                document.getElementById('healthFill').style.background = 'linear-gradient(90deg, #ffff00, #ffa500)';
+            } else {
+                document.getElementById('healthFill').style.background = 'linear-gradient(90deg, #00ff00, #ffff00)';
+            }
+        }
+
+        // Game Over
+        function gameOver() {
+            gameActive = false;
+            stopVoiceDetection();
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('finalEnemies').textContent = enemiesDefeated;
+            document.getElementById('gameOver').classList.add('active');
+        }
+
+        // Reiniciar juego
+        function restartGame() {
+            // Reiniciar variables
+            gameActive = true;
+            score = 0;
+            enemiesDefeated = 0;
+            player.health = player.maxHealth;
+            player.x = canvas.width / 2;
+            player.y = canvas.height - 150;
+            projectiles = [];
+            enemies = [];
+            obstacles = [];
+            particles = [];
+            
+            document.getElementById('gameOver').classList.remove('active');
+            updateHUD();
+            gameLoop();
+            spawnEnemies();
+            spawnObstacles();
+        }
+
+        // Loop principal
+        function gameLoop() {
+            if (!gameActive) return;
+            
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Ajustar canvas al redimensionar
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html>
